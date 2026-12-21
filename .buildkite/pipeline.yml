@@ -1,20 +1,24 @@
 # Buildkite CI for simple-vite-react-express
 #
 # Mirrors the project's GitHub Actions CI (.github/workflows/ci.yml):
-# install, prisma generate, lint, format:check, test, build.
+# install, prisma generate, lint, format:check, test, build, across the
+# Node 22 and 24 matrix the project's CI uses.
 #
-# Each check is its own step, pinned to Node 22 (the project's .nvmrc /
-# package.json engines) via the official node:22 Docker image, so the build
-# does not depend on whatever Node the hosted agent ships. Steps run on the
-# smallest Linux queue and cache the npm download cache via the cluster's
-# default cache registry.
+# Each check is its own step, pinned to the matrix Node version via the
+# official node:<version> Docker image, so the build does not depend on
+# whatever Node the hosted agent ships. Steps run on the smallest Linux
+# queue and cache the npm download cache via the cluster's default cache
+# registry.
 
 agents:
   queue: linux-small
 
 steps:
-  - label: ":eslint: lint"
+  - label: ":eslint: lint (node {{matrix}})"
     key: lint
+    matrix:
+      - "22"
+      - "24"
     command:
       - "npm ci --no-audit --no-fund"
       - "npm run lint"
@@ -25,13 +29,16 @@ steps:
       key: "npm-{{ checksum \"package-lock.json\" }}"
     plugins:
       - docker#v5.12.0:
-          image: "node:22-bookworm"
+          image: "node:{{matrix}}-bookworm"
           workdir: /workdir
           environment:
             - "npm_config_cache=/workdir/.npm-cache"
 
-  - label: ":prettier: format check"
+  - label: ":prettier: format check (node {{matrix}})"
     key: format
+    matrix:
+      - "22"
+      - "24"
     command:
       - "npm ci --no-audit --no-fund"
       - "npm run format:check"
@@ -42,13 +49,16 @@ steps:
       key: "npm-{{ checksum \"package-lock.json\" }}"
     plugins:
       - docker#v5.12.0:
-          image: "node:22-bookworm"
+          image: "node:{{matrix}}-bookworm"
           workdir: /workdir
           environment:
             - "npm_config_cache=/workdir/.npm-cache"
 
-  - label: ":vite: build"
+  - label: ":vite: build (node {{matrix}})"
     key: build
+    matrix:
+      - "22"
+      - "24"
     command:
       - "npm ci --no-audit --no-fund"
       - "npx prisma generate"
@@ -60,14 +70,17 @@ steps:
       key: "npm-{{ checksum \"package-lock.json\" }}"
     plugins:
       - docker#v5.12.0:
-          image: "node:22-bookworm"
+          image: "node:{{matrix}}-bookworm"
           workdir: /workdir
           environment:
             - "npm_config_cache=/workdir/.npm-cache"
             - "DATABASE_URL=postgresql://ci:ci@localhost:5432/ci"
 
-  - label: ":vitest: test"
+  - label: ":vitest: test (node {{matrix}})"
     key: test
+    matrix:
+      - "22"
+      - "24"
     command:
       - "npm ci --no-audit --no-fund"
       - "npx prisma generate"
@@ -79,7 +92,7 @@ steps:
       key: "npm-{{ checksum \"package-lock.json\" }}"
     plugins:
       - docker#v5.12.0:
-          image: "node:22-bookworm"
+          image: "node:{{matrix}}-bookworm"
           workdir: /workdir
           environment:
             - "npm_config_cache=/workdir/.npm-cache"
