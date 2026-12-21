@@ -1,0 +1,86 @@
+# Buildkite CI for simple-vite-react-express
+#
+# Mirrors the project's GitHub Actions CI (.github/workflows/ci.yml):
+# install, prisma generate, lint, format:check, test, build.
+#
+# Each check is its own step, pinned to Node 22 (the project's .nvmrc /
+# package.json engines) via the official node:22 Docker image, so the build
+# does not depend on whatever Node the hosted agent ships. Steps run on the
+# smallest Linux queue and cache the npm download cache via the cluster's
+# default cache registry.
+
+agents:
+  queue: linux-small
+
+steps:
+  - label: ":eslint: lint"
+    key: lint
+    command:
+      - "npm ci --no-audit --no-fund"
+      - "npm run lint"
+    timeout_in_minutes: 15
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-{{ checksum \"package-lock.json\" }}"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: /workdir
+          environment:
+            - "npm_config_cache=/workdir/.npm-cache"
+
+  - label: ":prettier: format check"
+    key: format
+    command:
+      - "npm ci --no-audit --no-fund"
+      - "npm run format:check"
+    timeout_in_minutes: 15
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-{{ checksum \"package-lock.json\" }}"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: /workdir
+          environment:
+            - "npm_config_cache=/workdir/.npm-cache"
+
+  - label: ":vite: build"
+    key: build
+    command:
+      - "npm ci --no-audit --no-fund"
+      - "npx prisma generate"
+      - "npm run build"
+    timeout_in_minutes: 20
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-{{ checksum \"package-lock.json\" }}"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: /workdir
+          environment:
+            - "npm_config_cache=/workdir/.npm-cache"
+            - "DATABASE_URL=postgresql://ci:ci@localhost:5432/ci"
+
+  - label: ":vitest: test"
+    key: test
+    command:
+      - "npm ci --no-audit --no-fund"
+      - "npx prisma generate"
+      - "npm run test:run"
+    timeout_in_minutes: 20
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-{{ checksum \"package-lock.json\" }}"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: /workdir
+          environment:
+            - "npm_config_cache=/workdir/.npm-cache"
+            - "DATABASE_URL=postgresql://ci:ci@localhost:5432/ci"
