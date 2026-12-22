@@ -1,0 +1,43 @@
+# Buildkite CI for simple-vite-react-express
+#
+# Mirrors the pull-request checks the project already runs in GitHub Actions
+# (.github/workflows/ci.yml): lint, format check, unit tests and the build.
+# Each check is its own step and is chained with `&&` so any non-zero exit
+# fails the build — nothing is soft-failed or ignored.
+#
+# Steps run inside the official node:22 image (the project requires Node >=22)
+# via the Docker plugin, so the toolchain is pinned regardless of the agent's
+# base image. No database or secrets are required: DATABASE_URL is a dummy
+# connection string that `prisma generate` and the client/test build accept
+# without ever connecting to a database.
+
+env:
+  DATABASE_URL: 'postgres://ci:ci@localhost:5432/ci'
+
+agents:
+  queue: 'linux-medium'
+
+steps:
+  - label: ':eslint: Lint & format'
+    key: 'lint'
+    command: 'npm ci && npm run lint && npm run format:check'
+    plugins:
+      - docker#v5.11.0:
+          image: 'node:22'
+          propagate-environment: true
+
+  - label: ':vitest: Tests'
+    key: 'test'
+    command: 'npm ci && npx prisma generate && npm run test:run'
+    plugins:
+      - docker#v5.11.0:
+          image: 'node:22'
+          propagate-environment: true
+
+  - label: ':hammer: Build'
+    key: 'build'
+    command: 'npm ci && npx prisma generate && npm run build'
+    plugins:
+      - docker#v5.11.0:
+          image: 'node:22'
+          propagate-environment: true
