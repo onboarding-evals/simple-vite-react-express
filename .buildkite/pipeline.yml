@@ -1,0 +1,39 @@
+# Buildkite CI for simple-vite-react-express
+#
+# Mirrors the checks this project runs on pull requests (.github/workflows/ci.yml):
+# npm ci → prisma generate → lint → format:check → test:run → build,
+# across the same Node matrix (22 and 24).
+#
+# Runs on Buildkite hosted Linux agents. Node is pinned via the Docker plugin so
+# the versions match the project's engines/CI matrix. No credentials are required:
+# the tests mock services and `prisma generate` only needs DATABASE_URL to be set
+# (it generates the client from the schema and never connects to a database).
+
+agents:
+  queue: "linux-medium"
+
+env:
+  # Dummy value; `prisma generate` reads it but does not open a connection.
+  DATABASE_URL: "postgres://ci:ci@localhost:5432/ci"
+
+steps:
+  - group: ":node: verify"
+    steps:
+      - label: ":node: verify (Node {{matrix}})"
+        key: "verify"
+        matrix:
+          - "22"
+          - "24"
+        command:
+          - "node --version"
+          - "npm ci"
+          - "npx prisma generate"
+          - "npm run lint"
+          - "npm run format:check"
+          - "npm run test:run"
+          - "npm run build"
+        plugins:
+          - docker#v5.12.0:
+              image: "node:{{matrix}}-bookworm"
+              environment:
+                - "DATABASE_URL"
