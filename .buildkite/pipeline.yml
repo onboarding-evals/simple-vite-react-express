@@ -1,0 +1,37 @@
+# Buildkite pipeline for simple-vite-react-express.
+#
+# Mirrors the checks the project runs on pull requests via GitHub Actions
+# (.github/workflows/ci.yml): install, Prisma client generation, lint,
+# format check, tests and the production build. All of these run without
+# any credentials or a live database.
+#
+# Steps run inside a pinned Node 22 container (the version in .nvmrc) via the
+# Docker plugin, so the toolchain is reproducible regardless of the host agent.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":nodejs: Verify (Node 22)"
+    key: "verify"
+    env:
+      # Prisma reads DATABASE_URL from the schema's datasource block. `prisma
+      # generate` only needs it to be a syntactically valid URL; it does not
+      # connect to a database. The tests mock services and never open a
+      # connection either, so no real credentials are required.
+      DATABASE_URL: "postgres://ci:ci@localhost:5432/ci"
+      CI: "true"
+    commands:
+      - "node --version"
+      - "npm ci"
+      - "npx prisma generate"
+      - "npm run lint"
+      - "npm run format:check"
+      - "npm run test:run"
+      - "npm run build"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          environment:
+            - "DATABASE_URL"
+            - "CI"
