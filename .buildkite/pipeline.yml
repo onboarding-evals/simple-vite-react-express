@@ -24,14 +24,9 @@ steps:
         matrix:
           - "22"
           - "24"
-        command:
-          - "node --version"
-          - "npm ci"
-          - "npx prisma generate"
-          - "npm run lint"
-          - "npm run format:check"
-          - "npm run test:run"
-          - "npm run build"
+        # Single command (a script with `set -euo pipefail`) so failures are
+        # never swallowed and the Docker plugin runs it as one process.
+        command: "bash .buildkite/steps/verify.sh"
         plugins:
           - docker#v5.12.0:
               image: "node:{{matrix}}-bookworm"
