@@ -1,0 +1,59 @@
+# Buildkite CI for simple-vite-react-express
+#
+# Mirrors the checks this project runs on pull requests (see .github/workflows/ci.yml):
+# lint, format check, tests and build. Each step runs in a pinned node:22 container
+# (matching .nvmrc) via the Docker plugin, so builds are deterministic on hosted agents.
+#
+# There is intentionally no type-check step: the project is plain JavaScript with JSDoc
+# (no TypeScript), so no type checker exists to run. See AGENTS.md.
+
+env:
+  # Dummy value so `prisma generate` can resolve its datasource. No database is
+  # contacted by generate, lint, format, tests (services are mocked) or the client build.
+  DATABASE_URL: "postgres://ci:ci@localhost:5432/ci"
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":eslint: Lint"
+    key: "lint"
+    command:
+      - "npm ci"
+      - "npm run lint"
+    plugins:
+      - docker#v5.11.0:
+          image: "node:22-bookworm"
+          propagate-environment: true
+
+  - label: ":prettier: Format check"
+    key: "format"
+    command:
+      - "npm ci"
+      - "npm run format:check"
+    plugins:
+      - docker#v5.11.0:
+          image: "node:22-bookworm"
+          propagate-environment: true
+
+  - label: ":vitest: Tests"
+    key: "test"
+    command:
+      - "npm ci"
+      - "npx prisma generate"
+      - "npm run test:run"
+    plugins:
+      - docker#v5.11.0:
+          image: "node:22-bookworm"
+          propagate-environment: true
+
+  - label: ":vite: Build"
+    key: "build"
+    command:
+      - "npm ci"
+      - "npx prisma generate"
+      - "npm run build"
+    plugins:
+      - docker#v5.11.0:
+          image: "node:22-bookworm"
+          propagate-environment: true
