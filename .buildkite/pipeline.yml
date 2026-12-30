@@ -11,64 +11,48 @@ env:
 steps:
   - label: ":eslint: Lint (Node {{matrix}})"
     key: lint
-    command:
-      - node --version
-      - npm ci
-      - npx prisma generate
-      - npm run lint
+    command: node --version && npm ci && npx prisma generate && npm run lint
     matrix: ["22", "24"]
     timeout_in_minutes: 10
     plugins:
       - docker#v5.15.0:
-          image: public.ecr.aws/docker/library/node:{{matrix}}-bookworm
+          image: node:{{matrix}}-bookworm
           environment:
             - CI
             - DATABASE_URL
 
   - label: ":prettier: Format check (Node {{matrix}})"
     key: format-check
-    command:
-      - node --version
-      - npm ci
-      - npx prisma generate
-      - npm run format:check
+    command: node --version && npm ci && npx prisma generate && npm run format:check
     matrix: ["22", "24"]
     timeout_in_minutes: 10
     plugins:
       - docker#v5.15.0:
-          image: public.ecr.aws/docker/library/node:{{matrix}}-bookworm
+          image: node:{{matrix}}-bookworm
           environment:
             - CI
             - DATABASE_URL
 
   - label: ":vitest: Tests (Node {{matrix}})"
     key: tests
-    command:
-      - node --version
-      - npm ci
-      - npx prisma generate
-      - npm run test:run
+    command: node --version && npm ci && npx prisma generate && npm run test:run
     matrix: ["22", "24"]
     timeout_in_minutes: 10
     plugins:
       - docker#v5.15.0:
-          image: public.ecr.aws/docker/library/node:{{matrix}}-bookworm
+          image: node:{{matrix}}-bookworm
           environment:
             - CI
             - DATABASE_URL
 
   - label: ":vite: Build (Node {{matrix}})"
     key: build
-    command:
-      - node --version
-      - npm ci
-      - npx prisma generate
-      - npm run build
+    command: node --version && npm ci && npx prisma generate && npm run build
     matrix: ["22", "24"]
     timeout_in_minutes: 10
     plugins:
       - docker#v5.15.0:
-          image: public.ecr.aws/docker/library/node:{{matrix}}-bookworm
+          image: node:{{matrix}}-bookworm
           environment:
             - CI
             - DATABASE_URL
