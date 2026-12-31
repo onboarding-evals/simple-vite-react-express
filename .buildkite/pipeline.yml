@@ -1,0 +1,43 @@
+# Runs the same checks as .github/workflows/ci.yml, on the same Node versions.
+# There is no type check step: the project is plain JavaScript with no type checker.
+
+agents:
+  queue: linux-small
+
+env:
+  # Placeholder so `prisma generate` can load its config. Nothing connects to a database.
+  DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+
+steps:
+  - label: ":eslint: Lint (Node {{matrix}})"
+    key: lint
+    command: node --version && npm ci && npx prisma generate && npm run lint
+    matrix: ["22", "24"]
+    timeout_in_minutes: 10
+    plugins: &node
+      - docker#v5.15.0:
+          image: node:{{matrix}}-bookworm
+          environment:
+            - CI
+            - DATABASE_URL
+
+  - label: ":prettier: Format check (Node {{matrix}})"
+    key: format-check
+    command: node --version && npm ci && npx prisma generate && npm run format:check
+    matrix: ["22", "24"]
+    timeout_in_minutes: 10
+    plugins: *node
+
+  - label: ":vitest: Tests (Node {{matrix}})"
+    key: tests
+    command: node --version && npm ci && npx prisma generate && npm run test:run
+    matrix: ["22", "24"]
+    timeout_in_minutes: 10
+    plugins: *node
+
+  - label: ":vite: Build (Node {{matrix}})"
+    key: build
+    command: node --version && npm ci && npx prisma generate && npm run build
+    matrix: ["22", "24"]
+    timeout_in_minutes: 10
+    plugins: *node
